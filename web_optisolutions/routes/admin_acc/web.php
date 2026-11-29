@@ -15,6 +15,7 @@ use App\Http\Controllers\admin_acc\SystemSettingsController;
 use App\Http\Controllers\admin_acc\ServiceController;
 use App\Http\Controllers\admin_acc\FaqController;
 use App\Http\Controllers\admin_acc\FeedbackController;
+use App\Http\Controllers\admin_acc\DoctorComparisonController;
 use App\Http\Controllers\admin_acc\ChatbotInquiryController;
 use App\Http\Controllers\ChatbotCommandController;
 use App\Http\Controllers\Auth\GoogleAuthController;
@@ -135,6 +136,8 @@ Route::middleware(['auth', 'admin', PreventBackHistory::class])->group(function 
 
     Route::get('/admin_acc/feedback', [FeedbackController::class, 'index'])->name('admin_acc.feedback.index');
     Route::post('/admin_acc/feedback', [FeedbackController::class, 'store'])->name('admin_acc.feedback.store');
+    // Doctor-vs-doctor rating comparison and recurring complaints.
+    Route::get('/admin_acc/feedback/doctors', [DoctorComparisonController::class, 'index'])->name('admin_acc.feedback.doctors');
 
     // Chatbot Inquiries — patient messages the bot couldn't answer,
     // forwarded here (and to the Staff web/Flutter apps) for a human reply.

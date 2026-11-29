@@ -154,6 +154,13 @@
                     Feedback & Sentiment Analysis
                 </h2>
                 <p>Review patient feedback, analyze sentiment, and identify recurring issues</p>
+                <div class="page-header-actions">
+                    <a class="action-btn" href="{{ route('admin_acc.feedback.doctors') }}"
+                       title="Compare doctor ratings and recurring complaints">
+                        <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+                        Compare doctors
+                    </a>
+                </div>
             </div>
 
             <div class="admin-tabs" id="feedbackTabs" role="tablist" aria-label="Feedback sections">
@@ -191,9 +198,10 @@
                     <div class="analytics-card card-sentiment">
                         <div class="analytics-title"><i class="fa-solid fa-chart-pie"></i> Sentiment Distribution</div>
                         <div class="sentiment-summary" id="sentimentSummary"></div>
+                        <div class="sentiment-split" id="sentimentSplit" role="img" aria-label="Sentiment share"></div>
                         <div class="sentiment-rating">
-                            <div class="rating-stars" id="avgRating"></div>
-                            <div class="sentiment-rating-text">Average Rating: <span id="avgRatingValue">0</span>/5</div>
+                            <div class="rating-stars" id="avgRating" aria-hidden="true"></div>
+                            <div class="sentiment-rating-text">Average rating <strong><span id="avgRatingValue">0</span>/5</strong></div>
                         </div>
                     </div>
                     <div class="pattern-card card-pattern">
@@ -205,7 +213,10 @@
 
                 <div class="visit-ratings-grid">
                     <div class="analytics-card">
-                        <div class="analytics-title"><i class="fa-solid fa-user-doctor"></i> Doctor Star Ratings</div>
+                        <div class="analytics-title">
+                            <span class="analytics-title-text"><i class="fa-solid fa-user-doctor" aria-hidden="true"></i> Doctor Star Ratings</span>
+                            <a class="card-link" href="{{ route('admin_acc.feedback.doctors') }}">Full comparison <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                        </div>
                         <div id="doctorRatings"></div>
                     </div>
                     <div class="analytics-card">
@@ -392,13 +403,26 @@
             const negative = filteredData.filter(f => f.sentiment === 'negative').length;
             const avgRating = total ? (filteredData.reduce((sum, f) => sum + f.rating, 0) / total).toFixed(1) : 0;
 
-            document.getElementById('sentimentSummary').innerHTML = `
-                <div class="sentiment-item"><div class="sentiment-count positive">${positive}</div><div class="sentiment-label">Positive 😊</div></div>
-                <div class="sentiment-item"><div class="sentiment-count neutral">${neutral}</div><div class="sentiment-label">Neutral 😐</div></div>
-                <div class="sentiment-item"><div class="sentiment-count negative">${negative}</div><div class="sentiment-label">Negative 😟</div></div>
-            `;
+            const share = count => total ? Math.round(count / total * 100) : 0;
+            const tiles = [
+                ['positive', 'Positive', 'fa-regular fa-face-smile', positive],
+                ['neutral', 'Neutral', 'fa-regular fa-face-meh', neutral],
+                ['negative', 'Negative', 'fa-regular fa-face-frown', negative]
+            ];
+            document.getElementById('sentimentSummary').innerHTML = tiles.map(([key, label, icon, count]) => `
+                <div class="sentiment-item is-${key}">
+                    <span class="sentiment-icon" aria-hidden="true"><i class="${icon}"></i></span>
+                    <div class="sentiment-count">${count}</div>
+                    <div class="sentiment-label">${label} <span class="sentiment-share">${share(count)}%</span></div>
+                </div>`).join('');
+
+            const split = document.getElementById('sentimentSplit');
+            split.innerHTML = total ? tiles.filter(t => t[3] > 0).map(([key, label, , count]) =>
+                `<span class="split-${key}" style="width:${count / total * 100}%" title="${label}: ${count}"></span>`).join('') : '';
+            split.setAttribute('aria-label', tiles.map(([, label, , count]) => `${label}: ${count} (${share(count)}%)`).join(', '));
 
             document.getElementById('avgRatingValue').innerText = avgRating;
+            document.getElementById('avgRating').innerHTML = renderStars(Math.round(Number(avgRating)));
 
             // Use the shared diagnosis categories, including complaints.
             const search = document.getElementById('searchInput').value.trim().toLowerCase();
@@ -428,14 +452,14 @@
                     <div class="pattern-item">
                         <div class="pattern-name">${escapeHtml(p.message)}</div>
                         <div class="pattern-stats">
-                            <span class="negative-count">${p.count} mentions</span>
+                            <span class="negative-count">${p.count} ${p.count === 1 ? 'mention' : 'mentions'}</span>
                             <div class="progress-bar"><div class="progress-fill fill-negative" style="width: ${percent}%"></div></div>
-                            <span>${percent}%</span>
+                            <span class="pattern-percent">${percent}%</span>
                         </div>
                     </div>
                 `;
-            }).join('') + `<p style="font-size:0.75rem;color:#7f8c8d;margin-top:0.6rem;">Based on ${visitFilterActive ? 'negative visit feedback' : 'negative feedback and complaints'}. One entry can mention multiple categories; percentages may total more than 100%. Unclassified entries need the analysis service.</p>`
-                : `<div style="padding:1rem; text-align:center; color:#95a5a6;">No ${visitFilterActive ? 'negative visit feedback' : 'negative feedback or complaints'} for selected filters</div>`;
+            }).join('') + `<p class="pattern-note">Based on ${visitFilterActive ? 'negative visit feedback' : 'negative feedback and complaints'}. One entry can mention multiple categories; percentages may total more than 100%. Unclassified entries need the analysis service.</p>`
+                : `<div class="empty-state is-compact">No ${visitFilterActive ? 'negative visit feedback' : 'negative feedback or complaints'} for selected filters</div>`;
         }
 
         function renderFeedbackTable(filteredData) {
@@ -565,10 +589,10 @@
                 return '<span class="sentiment-tag sentiment-none">—</span>';
             }
             const map = {
-                positive: '😊 Positive',
-                neutral: '😐 Neutral',
-                negative: '😟 Negative',
-                pending: '⏳ Pending'
+                positive: '<i class="fa-regular fa-face-smile" aria-hidden="true"></i> Positive',
+                neutral: '<i class="fa-regular fa-face-meh" aria-hidden="true"></i> Neutral',
+                negative: '<i class="fa-regular fa-face-frown" aria-hidden="true"></i> Negative',
+                pending: '<i class="fa-regular fa-clock" aria-hidden="true"></i> Pending'
             };
             return `<span class="sentiment-tag sentiment-${sentiment}">${map[sentiment] || sentiment}</span>`;
         }

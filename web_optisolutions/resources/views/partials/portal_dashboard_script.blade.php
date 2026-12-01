@@ -142,9 +142,9 @@
         const inquiryStatusChart = new Chart(document.getElementById('inquiryStatusChart'), {
             type: 'doughnut',
             data: {
-                labels: ['Resolved', 'In Progress'],
+                labels: hasInquiryStatusData ? ['Resolved', 'In Progress'] : ['No data'],
                 datasets: [{
-                    data: [@json($resolvedInquiriesCount), @json($unresolvedInquiriesCount)],
+                    data: hasInquiryStatusData ? [@json($resolvedInquiriesCount), @json($unresolvedInquiriesCount)] : [1],
                     backgroundColor: hasInquiryStatusData ? ['#0E62AA', '#9DBCD4'] : [emptyGrey],
                     borderWidth: 0
                 }]
@@ -253,7 +253,8 @@
                 const resolvedCount = data.resolvedInquiries ?? 0;
                 const unresolvedCount = data.unresolvedInquiries ?? 0;
                 const hasStatusData = (resolvedCount + unresolvedCount) > 0;
-                inquiryStatusChart.data.datasets[0].data = [resolvedCount, unresolvedCount];
+                inquiryStatusChart.data.labels = hasStatusData ? ['Resolved', 'In Progress'] : ['No data'];
+                inquiryStatusChart.data.datasets[0].data = hasStatusData ? [resolvedCount, unresolvedCount] : [1];
                 inquiryStatusChart.data.datasets[0].backgroundColor = hasStatusData ? ['#0E62AA', '#9DBCD4'] : [emptyGrey];
                 inquiryStatusChart.options.plugins.tooltip.enabled = hasStatusData;
                 inquiryStatusChart.update();

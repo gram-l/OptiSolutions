@@ -2,6 +2,41 @@
 
 @section('content')
 <style>
+    .visit-section-toggle { display: none; }
+
+    @media (max-width: 768px) {
+        .visit-section-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            min-height: 44px;
+            margin-bottom: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #d7dce3;
+            border-radius: 8px;
+            background: #fff;
+            color: #062744;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        body.dark-mode .visit-section-toggle {
+            background: #1a2232;
+            color: #e7edf5;
+            border-color: #344155;
+        }
+
+        .visit-section-toggle[aria-expanded="false"] + :is(.stats-grid, .filter-bar) {
+            display: none !important;
+        }
+
+        .visit-section-toggle[aria-expanded="true"] .fa-chevron-down {
+            transform: rotate(180deg);
+        }
+    }
+
     /* Admin "Scheduled Visits" look, scoped under .visits-admin. */
     .visits-admin { --light-gray: #ECF0F1; --primary-dark: #062744; --shadow: rgba(0,0,0,0.1); }
     .visits-admin .va-page-header { margin-bottom: 1.5rem; padding-left: 0.35rem; }
@@ -97,13 +132,23 @@
 
     @php $services = $visitServices; @endphp
 
-    <div class="stats-grid">
+    <button type="button" class="visit-section-toggle" aria-expanded="true" aria-controls="visitStats"
+        data-show-label="Show stats" data-hide-label="Hide stats">
+        <span>Hide stats</span>
+        <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+    </button>
+    <div class="stats-grid" id="visitStats">
         <div class="stat-card"><div class="stat-number" id="totalAppointments">0</div><div class="stat-label">Scheduled Visits Today</div></div>
         <div class="stat-card"><div class="stat-number" id="totalPatients">0</div><div class="stat-label">Patients Scheduled</div></div>
         <div class="stat-card"><div class="stat-number" id="totalDoctors">0</div><div class="stat-label">Doctors Involved</div></div>
     </div>
 
-    <div class="filter-bar">
+    <button type="button" class="visit-section-toggle" aria-expanded="true" aria-controls="visitFilters"
+        data-show-label="Show filters" data-hide-label="Hide filters">
+        <span>Hide filters</span>
+        <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+    </button>
+    <div class="filter-bar" id="visitFilters">
         <div class="filter-group">
             <input type="search" id="visitSearch" class="search-box" placeholder="Search patient, doctor or notes" aria-label="Search scheduled visits" oninput="filterVisitsTable()">
             <select id="doctorFilter" class="filter-select" aria-label="Filter by doctor" onchange="syncVisitFilters('doctor')">
@@ -223,6 +268,14 @@
 
 <script src="{{ asset('js/doctor-specialties.js') }}"></script>
 <script>
+    document.querySelectorAll('.visit-section-toggle').forEach(toggle => {
+        toggle.addEventListener('click', () => {
+            const expanded = toggle.getAttribute('aria-expanded') === 'true';
+            toggle.setAttribute('aria-expanded', String(!expanded));
+            toggle.querySelector('span').textContent = expanded ? toggle.dataset.showLabel : toggle.dataset.hideLabel;
+        });
+    });
+
     const visitDoctors = @json($visitDoctors);
     const visitServices = @json($visitServices);
 
